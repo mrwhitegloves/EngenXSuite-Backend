@@ -1,7 +1,7 @@
 import { env } from '../config/env.js';
 import { logger } from '../infra/logger.js';
 import { connectMongo, disconnectMongo } from '../infra/mongo.js';
-import { runSeed, seedStartingLists, seedStatusLists } from './seed.js';
+import { runSeed, seedInvestorStatuses, seedStartingLists, seedStatusLists } from './seed.js';
 
 // Command-line entry for the seed:  npm run seed
 // Uses the same database the app would use (development unless NODE_ENV=production).
@@ -20,7 +20,8 @@ async function main() {
     });
     const lists = await seedStartingLists();
     const statuses = await seedStatusLists();
-    logger.info({ ...result, ...lists, ...statuses }, 'Seed finished');
+    const investorStatuses = await seedInvestorStatuses();
+    logger.info({ ...result, ...lists, ...statuses, ...investorStatuses }, 'Seed finished');
   } finally {
     await disconnectMongo();
   }

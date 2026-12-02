@@ -33,6 +33,8 @@ export const FEATURES = [
   'imports',
   'website',
   'links',
+  // The investor data room (decision 0018). "approve" = the switch that shows customer names.
+  'data_room',
   'chat',
   'users',
   'settings',

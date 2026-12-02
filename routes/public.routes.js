@@ -5,10 +5,24 @@ import {
   getPublicSlots,
   postPublicBooking,
 } from '../controllers/meetingTypes.controller.js';
+import {
+  getContentHandler,
+  getFileHandler,
+  getRoomHandler,
+  getStateHandler,
+  postBeatHandler,
+  postNdaHandler,
+  postVisitHandler,
+} from '../controllers/dataRoomPublic.controller.js';
 import { getPublicBranding, getPublicConfig } from '../controllers/public.controller.js';
-import { createBookingLimiter, createStopMailLimiter } from '../middleware/rateLimit.js';
+import {
+  createBookingLimiter,
+  createRoomNdaLimiter,
+  createStopMailLimiter,
+} from '../middleware/rateLimit.js';
 import { validate } from '../middleware/validate.js';
 import { stopTokenParams } from '../validation/campaigns.js';
+import { acceptNdaBody, beatBody, roomCodeParams, roomFileParams } from '../validation/dataRoom.js';
 import { bookSlotBody, bookingSlugParams, slotsQuery } from '../validation/meetings.js';
 
 // Routes that need no sign-in. Keep this list short: every route here is reachable by anyone.
@@ -39,6 +53,26 @@ router.post(
   createStopMailLimiter(),
   validate({ params: stopTokenParams }),
   postPublicStop,
+);
+
+// An investor's personal data-room link (decision 0018). The 43-character code is the only key;
+// nothing of the room is answered before the current NDA is signed (dataRoomPublic.service.js).
+const room = validate({ params: roomCodeParams });
+router.get('/room/:code', room, getRoomHandler);
+router.post(
+  '/room/:code/nda',
+  createRoomNdaLimiter(),
+  validate({ params: roomCodeParams, body: acceptNdaBody }),
+  postNdaHandler,
+);
+router.post('/room/:code/visit', room, postVisitHandler);
+router.get('/room/:code/content', room, getContentHandler);
+router.get('/room/:code/state', room, getStateHandler);
+router.get('/room/:code/files/:fileId', validate({ params: roomFileParams }), getFileHandler);
+router.post(
+  '/room/:code/beat',
+  validate({ params: roomCodeParams, body: beatBody }),
+  postBeatHandler,
 );
 
 export default router;
