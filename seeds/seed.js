@@ -4,9 +4,10 @@ import { Settings } from '../models/settings.model.js';
 import { PipelineStage } from '../models/pipelineStage.model.js';
 import { SolutionCategory } from '../models/solutionCategory.model.js';
 import { DEFAULT_ROLE_GRANTS } from '../constants/permissions.js';
-import { AccountStatus, LeadStatus } from '../models/statusLists.model.js';
+import { AccountStatus, InvestorStatus, LeadStatus } from '../models/statusLists.model.js';
 import {
   DEFAULT_ACCOUNT_STATUSES,
+  DEFAULT_INVESTOR_STATUSES,
   DEFAULT_LEAD_STATUSES,
   DEFAULT_PIPELINE_STAGES,
   DEFAULT_SOLUTION_CATEGORIES,
@@ -133,4 +134,20 @@ export async function seedStatusLists() {
     accountStatusesCreated: await fill(AccountStatus, DEFAULT_ACCOUNT_STATUSES),
     leadStatusesCreated: await fill(LeadStatus, DEFAULT_LEAD_STATUSES),
   };
+}
+
+/**
+ * The starting investor statuses of the data room (decision 0018), only into an EMPTY
+ * collection; the first is the default. Safe to run any number of times.
+ * @returns {Promise<{ investorStatusesCreated: number }>}
+ */
+export async function seedInvestorStatuses() {
+  if ((await InvestorStatus.estimatedDocumentCount()) > 0) return { investorStatusesCreated: 0 };
+  const statuses = DEFAULT_INVESTOR_STATUSES.map((name, index) => ({
+    name,
+    key: statusKey(name),
+    order: (index + 1) * 10,
+    isDefault: index === 0,
+  }));
+  return { investorStatusesCreated: (await InvestorStatus.insertMany(statuses)).length };
 }

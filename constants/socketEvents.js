@@ -44,6 +44,8 @@ export const SOCKET_EVENTS = {
   importsChanged: 'imports.changed',
   // A status list managed in Settings changed (account statuses, lead statuses).
   statusListsChanged: 'status-lists.changed',
+  // The investor data room changed: content, settings, an investor, or an investor's reading.
+  dataRoomChanged: 'data-room.changed',
   // The product name or company name changed.
   brandingChanged: 'branding.changed',
 };

@@ -23,6 +23,8 @@ export const NOTIFICATION_TYPES = {
   meeting_reminder: 'A meeting of mine starts soon',
   meeting_booked: 'A customer books a meeting on my booking page',
   meeting_transcript_ready: 'The transcript of a meeting I recorded is ready',
+  data_room_opened: 'An investor opens the data room link for the first time',
+  data_room_nda_signed: 'An investor signs the NDA of the data room',
   backup_deleted: 'Old database backups are deleted (for people who manage the settings)',
   ai_budget: 'The AI budget is nearly or fully used (for people who manage the settings)',
 };

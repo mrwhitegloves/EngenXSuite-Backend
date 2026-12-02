@@ -2,7 +2,8 @@ import { Account } from '../models/account.model.js';
 import { Opportunity } from '../models/opportunity.model.js';
 import { PipelineStage } from '../models/pipelineStage.model.js';
 import { SolutionCategory } from '../models/solutionCategory.model.js';
-import { AccountStatus, LeadStatus } from '../models/statusLists.model.js';
+import { DataRoomInvestor } from '../models/dataRoom.model.js';
+import { AccountStatus, InvestorStatus, LeadStatus } from '../models/statusLists.model.js';
 import { SOCKET_EVENTS } from '../constants/socketEvents.js';
 import { emitToAll } from '../infra/realtime.js';
 import { diffFields, writeAudit } from '../lib/audit.js';
@@ -33,6 +34,13 @@ export const STATUS_LISTS = {
     entityType: 'lead_statuses',
     // Deleted leads count too: they keep their status.
     countUses: (statusId) => Opportunity.countDocuments({ leadStatusId: statusId }),
+  },
+  // Where an investor stands in the data room (decision 0018).
+  'investor-statuses': {
+    model: InvestorStatus,
+    label: 'investor status',
+    entityType: 'investor_statuses',
+    countUses: (statusId) => DataRoomInvestor.countDocuments({ statusId }),
   },
   // What the company sells. A plain list: it has no default entry and no fixed key.
   'solution-categories': {

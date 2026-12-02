@@ -34,5 +34,10 @@ export const AccountStatus =
   mongoose.models.AccountStatus ??
   mongoose.model('AccountStatus', statusListSchema(), 'account_statuses');
 
+// Where an investor stands in the data room (decision 0018): Invited, In talks, Term sheet, …
+export const InvestorStatus =
+  mongoose.models.InvestorStatus ??
+  mongoose.model('InvestorStatus', statusListSchema(), 'investor_statuses');
+
 export const LeadStatus =
   mongoose.models.LeadStatus ?? mongoose.model('LeadStatus', statusListSchema(), 'lead_statuses');

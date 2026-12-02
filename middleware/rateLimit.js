@@ -127,6 +127,18 @@ export function createStopMailLimiter({ limit = 20, windowMs = 60 * MINUTE_MS, s
   });
 }
 
+/** Signing the data-room NDA through an investor's link: 20 per hour per address. */
+export function createRoomNdaLimiter({ limit = 20, windowMs = 60 * MINUTE_MS, skip } = {}) {
+  return createLimiter({
+    limit,
+    windowMs,
+    skip,
+    name: 'room-nda',
+    keyGenerator: (req) => ipKeyGenerator(req.ip),
+    message: 'Too many tries from this address. Please try again in an hour.',
+  });
+}
+
 /** Exports (data leaving the system): 10 per hour per signed-in user (Section 75). */
 export function createExportLimiter({ limit = 10, windowMs = 60 * MINUTE_MS, skip } = {}) {
   return createLimiter({

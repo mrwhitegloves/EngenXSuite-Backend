@@ -52,6 +52,18 @@ export const DEFAULT_LEAD_STATUSES = [
   'Not interested',
 ];
 
+// Where an investor stands in the data room (decision 0018). The first one is the default. The
+// keys "invited" and "opened" are used by code: a first visit moves "invited" to "opened".
+export const DEFAULT_INVESTOR_STATUSES = [
+  'Invited',
+  'Opened',
+  'In talks',
+  'Meeting',
+  'Term sheet',
+  'Invested',
+  'Passed',
+];
+
 export const DEFAULT_SOLUTION_CATEGORIES = [
   'Digital Twin',
   'Machine Monitoring',
