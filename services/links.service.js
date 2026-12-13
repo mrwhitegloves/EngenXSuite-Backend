@@ -1,7 +1,9 @@
 import { randomBytes } from 'node:crypto';
+import { env } from '../config/env.js';
 import { Link } from '../models/link.model.js';
+import { LinkAccess, LinkVisit } from '../models/linkAccess.model.js';
 import { buildFilter, buildSort, runListQuery } from '../lib/queryBuilder.js';
-import { badRequest, createAppError, notFound } from '../lib/errors.js';
+import { badRequest, conflict, createAppError, notFound } from '../lib/errors.js';
 import { writeAudit } from '../lib/audit.js';
 import { isSecretBoxReady, open, seal } from '../lib/secretBox.js';
 import {
@@ -46,7 +48,15 @@ function openValue(sealed) {
   }
 }
 
-async function toView(link) {
+// The address a software loads its login from. The software is another website, so this is the
+// server's own public address, not the client's.
+const gateScriptUrl = (gateKey) => {
+  const server = env.API_PUBLIC_URL ?? env.REALTIME_URL ?? `http://localhost:${env.PORT}`;
+  return `${server.replace(/\/$/, '')}/api/public/link-gate/${gateKey}.js`;
+};
+
+/** @param {object} link  @param {number} [loginCount]  Switched-on login ids of this link */
+async function toView(link, loginCount = 0) {
   return {
     id: String(link._id),
     name: link.name,
@@ -57,6 +67,11 @@ async function toView(link) {
       value: openValue(item.valueSealed),
     })),
     thumbnailUrl: link.thumbnailUrl ? await toReadableUrl(link.thumbnailUrl) : null,
+    gateKey: link.gateKey ?? null,
+    gateScriptUrl: link.gateKey ? gateScriptUrl(link.gateKey) : null,
+    gateSeenAt: link.gateSeenAt ?? null,
+    loginRequired: Boolean(link.loginRequired),
+    loginCount,
     createdAt: link.createdAt,
     updatedAt: link.updatedAt,
   };
@@ -68,6 +83,20 @@ const auditable = (data) => ({
   ...(data.credentials ? { credentials: data.credentials.map((item) => item.key) } : {}),
 });
 
+/** Switched-on login ids per link: Map of link id → number. */
+async function countLogins(linkIds) {
+  const rows = await LinkAccess.aggregate([
+    { $match: { linkId: { $in: linkIds }, isActive: true } },
+    { $group: { _id: '$linkId', count: { $sum: 1 } } },
+  ]);
+  return new Map(rows.map((row) => [String(row._id), row.count]));
+}
+
+async function toViews(links) {
+  const counts = await countLogins(links.map((link) => link._id));
+  return Promise.all(links.map((link) => toView(link, counts.get(String(link._id)))));
+}
+
 export async function listLinks(query) {
   const filter = buildFilter({
     search: { text: query.search, fields: ['name', 'url', 'description'] },
@@ -78,7 +107,42 @@ export async function listLinks(query) {
     page: query.page,
     pageSize: query.pageSize,
   });
-  return { items: await Promise.all(rows.map(toView)), pagination };
+  return { items: await toViews(rows), pagination };
+}
+
+export async function getLink(linkId) {
+  const link = await Link.findById(linkId).lean();
+  if (!link) throw notFound('Link not found');
+  return (await toViews([link]))[0];
+}
+
+/**
+ * Switch the login of every software on or off in one step. Links without a `gateKey` are
+ * ordinary web addresses and stay as they are.
+ */
+export async function setLoginForAll(actor, loginRequired, context = {}) {
+  const links = await Link.find({
+    gateKey: { $type: 'string' },
+    loginRequired: { $ne: loginRequired },
+  })
+    .select('_id')
+    .lean();
+  const ids = links.map((link) => link._id);
+  await Link.updateMany({ _id: { $in: ids } }, { $set: { loginRequired, updatedBy: actor._id } });
+  await Promise.all(
+    ids.map((entityId) =>
+      writeAudit({
+        actor,
+        action: 'link.updated',
+        entityType: 'links',
+        entityId,
+        oldValue: { loginRequired: !loginRequired },
+        newValue: { loginRequired },
+        requestId: context.requestId,
+      }),
+    ),
+  );
+  return { loginRequired, changed: ids.length };
 }
 
 export async function createLink(actor, data, context = {}) {
@@ -102,6 +166,12 @@ export async function createLink(actor, data, context = {}) {
 export async function updateLink(actor, linkId, changes, context = {}) {
   const before = await Link.findById(linkId).lean();
   if (!before) throw notFound('Link not found');
+  if (changes.gateKey && (await Link.exists({ gateKey: changes.gateKey, _id: { $ne: linkId } }))) {
+    throw conflict('Another link already uses this key.');
+  }
+  if (changes.loginRequired && !(changes.gateKey ?? before.gateKey)) {
+    throw badRequest('Give this link a key first, so its software can ask for the login.');
+  }
   const set = { ...changes, updatedBy: actor._id };
   if (changes.credentials) set.credentials = sealCredentials(changes.credentials);
   const after = await Link.findByIdAndUpdate(
@@ -125,12 +195,16 @@ export async function updateLink(actor, linkId, changes, context = {}) {
     newValue: auditable(changes),
     requestId: context.requestId,
   });
-  return toView(after);
+  return (await toViews([after]))[0];
 }
 
 export async function deleteLink(actor, linkId, context = {}) {
   const link = await Link.findByIdAndDelete(linkId).lean();
   if (!link) throw notFound('Link not found');
+  await Promise.all([
+    LinkAccess.deleteMany({ linkId: link._id }),
+    LinkVisit.deleteMany({ linkId: link._id }),
+  ]);
   const key = keyFromUrl(link.thumbnailUrl);
   if (key) await deleteObject(key);
   await writeAudit({

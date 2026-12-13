@@ -139,6 +139,38 @@ export function createRoomNdaLimiter({ limit = 20, windowMs = 60 * MINUTE_MS, sk
   });
 }
 
+/**
+ * Signing in to one of our software links. Two limits together, for the same reason as the CRM's
+ * own sign-in above: 10 per 15 minutes per address and login id, 60 per hour per login id.
+ */
+export function createLinkLoginLimiters({ perAddress = 10, perLogin = 60, skip } = {}) {
+  const login = (req) => {
+    const loginId = String(req.body?.loginId ?? '')
+      .trim()
+      .toLowerCase();
+    return `${req.params.key}|${loginId}`;
+  };
+  const message = 'Too many tries. Please wait a few minutes and try again.';
+  return [
+    createLimiter({
+      limit: perAddress,
+      windowMs: 15 * MINUTE_MS,
+      skip,
+      name: 'link-login',
+      keyGenerator: (req) => `${ipKeyGenerator(req.ip)}|${login(req)}`,
+      message,
+    }),
+    createLimiter({
+      limit: perLogin,
+      windowMs: 60 * MINUTE_MS,
+      skip,
+      name: 'link-login-id',
+      keyGenerator: login,
+      message,
+    }),
+  ];
+}
+
 /** Exports (data leaving the system): 10 per hour per signed-in user (Section 75). */
 export function createExportLimiter({ limit = 10, windowMs = 60 * MINUTE_MS, skip } = {}) {
   return createLimiter({

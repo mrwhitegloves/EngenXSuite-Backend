@@ -2,9 +2,11 @@ import { sendCreated, sendList, sendOk } from '../lib/respond.js';
 import {
   createLink,
   deleteLink,
+  getLink,
   listLinks,
   removeThumbnail,
   saveThumbnail,
+  setLoginForAll,
   updateLink,
 } from '../services/links.service.js';
 
@@ -14,6 +16,17 @@ import {
 export async function getLinks(req, res) {
   const { items, pagination } = await listLinks(req.validated.query);
   sendList(res, items, pagination);
+}
+
+// GET /api/links/:id
+export async function getOneLink(req, res) {
+  sendOk(res, await getLink(req.validated.params.id));
+}
+
+// PUT /api/links/login-required: the login of every software on or off
+export async function putLoginForAll(req, res) {
+  const { loginRequired } = req.validated.body;
+  sendOk(res, await setLoginForAll(req.user, loginRequired, { requestId: req.id }));
 }
 
 // POST /api/links

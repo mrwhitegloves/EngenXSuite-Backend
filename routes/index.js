@@ -15,6 +15,7 @@ import statusListsRoutes from './statusLists.routes.js';
 import { contactsRouter, machinesRouter, plantUnitsRouter, plantsRouter } from './plants.routes.js';
 import tagsRoutes from './tags.routes.js';
 import linksRoutes from './links.routes.js';
+import linkGateRoutes from './linkGate.routes.js';
 import dataRoomRoutes from './dataRoom.routes.js';
 import generatedDocumentsRoutes from './generatedDocuments.routes.js';
 import importsRoutes from './imports.routes.js';
@@ -47,6 +48,8 @@ const router = Router();
 
 router.use('/health', healthRoutes);
 router.use('/auth', authRoutes);
+// Called by our own software on other web addresses, so before the other public routes.
+router.use('/public/link-gate', linkGateRoutes);
 router.use('/public', publicRoutes);
 router.use('/users', usersRoutes);
 router.use('/roles', rolesRoutes);

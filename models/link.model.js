@@ -21,11 +21,17 @@ const linkSchema = new mongoose.Schema(
     description: { type: String, default: '', maxlength: 1000 },
     credentials: { type: [credentialSchema], default: [] },
     thumbnailUrl: { type: String, default: null },
+    // The login of our own software (docs/LINK_LOGIN.md). `gateKey` is the name written in the
+    // software's code; a link without one is an ordinary web address.
+    gateKey: { type: String, trim: true, lowercase: true, maxlength: 60 },
+    loginRequired: { type: Boolean, default: false },
+    gateSeenAt: { type: Date, default: null }, // when the software last asked this server
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   },
   { timestamps: true, versionKey: false },
 );
 linkSchema.index({ name: 1 });
+linkSchema.index({ gateKey: 1 }, { unique: true, sparse: true });
 
 export const Link = mongoose.models.Link ?? mongoose.model('Link', linkSchema);

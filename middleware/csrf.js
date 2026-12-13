@@ -17,6 +17,7 @@ import { createAppError } from '../lib/errors.js';
 
 const SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS'];
 const RECORDER_PATH = '/api/recorder/';
+const LINK_GATE_PATH = '/api/public/link-gate/';
 
 function originOf(url) {
   try {
@@ -49,6 +50,10 @@ export function createCsrfProtection({ allowedOrigins = [env.APP_URL] } = {}) {
     const isRecorderCall =
       req.path === `${RECORDER_PATH}pair` || /^Bearer /.test(req.get('authorization') ?? '');
     if (req.path.startsWith(RECORDER_PATH) && isRecorderCall) return next();
+
+    // Our own software on other addresses asks for its login here (docs/LINK_LOGIN.md). These
+    // routes never use the session: only a login id and password, or the software's own pass.
+    if (req.path.startsWith(LINK_GATE_PATH)) return next();
 
     // Otherwise the page's address must be our client, or the address this API is reached at.
     // ("same-site" is not enough: another site on a sister sub-domain is still another site.)
