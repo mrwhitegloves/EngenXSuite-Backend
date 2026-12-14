@@ -1,5 +1,10 @@
 import { Router } from 'express';
-import { getGateScript, postGateLogin, postGateOpen } from '../controllers/linkGate.controller.js';
+import {
+  getGateScript,
+  postGateCheck,
+  postGateLogin,
+  postGateOpen,
+} from '../controllers/linkGate.controller.js';
 import { createLinkLoginLimiters } from '../middleware/rateLimit.js';
 import { validate } from '../middleware/validate.js';
 import { gateLoginBody, gateOpenBody, gateParams } from '../validation/linkAccess.js';
@@ -30,5 +35,6 @@ router.post(
   postGateLogin,
 );
 router.post('/:key/open', validate({ params: gateParams, body: gateOpenBody }), postGateOpen);
+router.post('/:key/check', validate({ params: gateParams, body: gateOpenBody }), postGateCheck);
 
 export default router;

@@ -1,5 +1,5 @@
 import { sendOk } from '../lib/respond.js';
-import { gateLogin, gateOpen, gateScript } from '../services/linkGate.service.js';
+import { gateCheck, gateLogin, gateOpen, gateScript } from '../services/linkGate.service.js';
 
 // What our own software asks from other web addresses (/api/public/link-gate).
 
@@ -14,6 +14,12 @@ export async function getGateScript(req, res) {
 export async function postGateLogin(req, res) {
   const { params, body } = req.validated;
   sendOk(res, await gateLogin(params.key, body, meta(req)));
+}
+
+// POST /api/public/link-gate/:key/check
+export async function postGateCheck(req, res) {
+  const { params, body } = req.validated;
+  sendOk(res, await gateCheck(params.key, body));
 }
 
 // POST /api/public/link-gate/:key/open

@@ -243,6 +243,19 @@ describe('the software asks for its login', () => {
     expect(elsewhere.status).toBe(401);
   });
 
+  it('a software server can check a pass without recording a visit', async () => {
+    expect((await post('/check', {})).status).toBe(200); // the login is off: everyone may enter
+    await requireLogin();
+    const { id } = await addAccess();
+    const token = await passOf();
+    expect((await post('/check', { token })).status).toBe(200);
+    expect((await post('/check', {})).status).toBe(401);
+    expect((await post('/check', { token: `${token}x` })).status).toBe(401);
+    await admin.patch(`/api/links/${link._id}/accesses/${id}`).send({ isActive: false });
+    expect((await post('/check', { token })).status).toBe(401);
+    expect(await LinkVisit.countDocuments()).toBe(0);
+  });
+
   it('a new password, a switched-off and a deleted login end the pass', async () => {
     await requireLogin();
     const { id } = await addAccess();

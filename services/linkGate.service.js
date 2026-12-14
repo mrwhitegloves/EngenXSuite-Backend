@@ -118,6 +118,18 @@ export async function gateLogin(gateKey, { loginId, password }, meta) {
   return { token: createPass(access) };
 }
 
+/**
+ * Asked by a software's own server (Plant Traceability): may this visitor come in? The same
+ * answer as gateOpen(), but nothing is recorded: the visitor's browser has reported the opening.
+ */
+export async function gateCheck(gateKey, { token }) {
+  const link = await linkOfKey(gateKey);
+  if (link.loginRequired && !(await accessOfPass(link, token))) {
+    throw unauthorized('Please sign in.');
+  }
+  return { ok: true };
+}
+
 /** The software was opened. Refused when a login is needed and the pass is not good. */
 export async function gateOpen(gateKey, { token }, meta) {
   const link = await linkOfKey(gateKey);
